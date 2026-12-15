@@ -33,6 +33,24 @@ body{
     radial-gradient(circle at 50% 50%, var(--bg-c3) 0%, transparent 60%);
   background-attachment:fixed;
 }
+body.widget-mode{padding:0;overflow:hidden;min-height:100vh;height:100vh}
+body.widget-mode header,
+body.widget-mode nav,
+body.widget-mode main > section:not(#view-widgets),
+body.widget-mode .widget-stage .live-badge,
+body.widget-mode .widget-card,
+body.widget-mode .add-widget-btn{display:none!important}
+body.widget-mode main{max-width:none;width:100%;height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+body.widget-mode #view-widgets{display:flex!important;width:100%;height:100%;align-items:center;justify-content:center}
+body.widget-mode .widget-stage{
+  min-height:0;width:100%;max-width:520px;padding:0;
+  background:transparent;border:none;box-shadow:none;backdrop-filter:none;border-radius:0;
+  display:flex;align-items:center;justify-content:center;
+}
+body.widget-mode .widget-stage::before{display:none}
+body.widget-mode .w-stage-wrap{width:100%}
+body.widget-mode .w-preview{max-width:100%;width:100%;box-shadow:0 25px 60px rgba(0,0,0,.6)}
+body.widget-mode .w-preview.size-compact{width:220px;max-width:220px;aspect-ratio:1}
 #photoLayer{
   position:fixed;inset:0;z-index:-3;
   background-image:var(--user-photo);
@@ -422,7 +440,6 @@ nav{
   box-shadow:0 0 12px var(--w-accent,#38bdf8);
 }
 .w-status{font-size:10px;font-weight:700;letter-spacing:.4px;color:rgba(241,245,255,.75)}
-.w-preview.style-light .w-status{color:#64748b}
 .w-subject{font-size:15px;font-weight:800;line-height:1.2;color:#f1f5ff;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .w-time{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.5px;color:#fff;line-height:1;text-shadow:0 0 20px var(--w-accent,#38bdf8)}
 .w-time small{font-size:12px;font-weight:700;opacity:.7;margin-left:3px}
@@ -506,6 +523,15 @@ nav{
 .instr-title span{font-size:16px}
 .instr-steps{font-size:12px;color:#cbd5f5;line-height:1.7;font-weight:600}
 .instr-steps b{color:#38bdf8;font-weight:800}
+.copy-link-btn{
+  width:100%;padding:14px;border-radius:16px;border:1px solid rgba(96,165,250,.4);
+  background:linear-gradient(135deg,#2563eb,#7c3aed);
+  color:#fff;font-size:13px;font-weight:800;cursor:pointer;transition:.2s;
+  margin-bottom:12px;
+  box-shadow:0 8px 25px rgba(99,102,241,.55), inset 0 1px 0 rgba(255,255,255,.35);
+}
+.copy-link-btn:hover{filter:brightness(1.1)}
+.copy-link-btn.copied{background:linear-gradient(135deg,#22c55e,#16a34a)}
 @media(max-width:400px){.timer-wrap{width:206px;height:206px}.timer-count{font-size:36px}}
 </style>
 </head>
@@ -720,6 +746,7 @@ nav{
   <div class="sheet glass">
     <div class="sheet-handle"></div>
     <h3 id="sheetTitle">—</h3>
+    <button class="copy-link-btn" id="copyLinkBtn">—</button>
     <div class="instr-block">
       <div class="instr-title"><span>📱</span><span id="sheetIosTitle">—</span></div>
       <div class="instr-steps" id="sheetIosSteps">—</div>
@@ -795,7 +822,9 @@ const I18N={
     sheet_ios_steps:'1. Відкрийте сайт у <b>Safari</b><br>2. Натисніть кнопку <b>Поділитися</b> (квадрат зі стрілкою вгору)<br>3. Виберіть <b>«На початковий екран»</b><br>4. Натисніть <b>«Додати»</b>',
     sheet_android_title:'Android (Chrome)',
     sheet_android_steps:'1. Відкрийте сайт у <b>Chrome</b><br>2. Натисніть <b>меню (⋮)</b> у правому верхньому куті<br>3. Виберіть <b>«Додати на головний екран»</b><br>4. Підтвердіть <b>«Додати»</b>',
-    sheet_close:'Зрозуміло'
+    sheet_close:'Зрозуміло',
+    copy_widget_link:'Скопіювати посилання на віджет',
+    copy_widget_link_copied:'Посилання скопійовано ✓'
   },
   ru:{
     nav_home:'Главная',nav_schedule:'Расписание',nav_themes:'Темы',nav_break:'Перемена',nav_widgets:'Виджеты',
@@ -859,7 +888,9 @@ const I18N={
     sheet_ios_steps:'1. Откройте сайт в <b>Safari</b><br>2. Нажмите кнопку <b>Поделиться</b> (квадрат со стрелкой вверх)<br>3. Выберите <b>«На экран «Домой»»</b><br>4. Нажмите <b>«Добавить»</b>',
     sheet_android_title:'Android (Chrome)',
     sheet_android_steps:'1. Откройте сайт в <b>Chrome</b><br>2. Нажмите <b>меню (⋮)</b> в правом верхнем углу<br>3. Выберите <b>«Добавить на главный экран»</b><br>4. Подтвердите <b>«Добавить»</b>',
-    sheet_close:'Понятно'
+    sheet_close:'Понятно',
+    copy_widget_link:'Скопировать ссылку на виджет',
+    copy_widget_link_copied:'Ссылка скопирована ✓'
   },
   en:{
     nav_home:'Home',nav_schedule:'Schedule',nav_themes:'Themes',nav_break:'Break',nav_widgets:'Widgets',
@@ -923,7 +954,9 @@ const I18N={
     sheet_ios_steps:'1. Open the site in <b>Safari</b><br>2. Tap the <b>Share</b> button (square with up arrow)<br>3. Choose <b>«Add to Home Screen»</b><br>4. Tap <b>«Add»</b>',
     sheet_android_title:'Android (Chrome)',
     sheet_android_steps:'1. Open the site in <b>Chrome</b><br>2. Tap the <b>menu (⋮)</b> in the top-right corner<br>3. Choose <b>«Add to Home screen»</b><br>4. Confirm <b>«Add»</b>',
-    sheet_close:'Got it'
+    sheet_close:'Got it',
+    copy_widget_link:'Copy widget link',
+    copy_widget_link_copied:'Link copied ✓'
   }
 };
 const THEMES={
@@ -941,6 +974,7 @@ const LS_DARKEN='timeflow_darken_v1';
 const LS_REACTION='timeflow_reaction_v1';
 const LS_TTT='timeflow_ttt_v1';
 const LS_WIDGET='timeflow_widget_v1';
+const IS_WIDGET=new URLSearchParams(location.search).get('widget')==='1';
 let schedule=load();
 let currentDay=(new Date().getDay()+6)%6;
 let firstStart=schedule._firstStart||'08:30';
@@ -999,9 +1033,9 @@ function applyTheme(){
   document.documentElement.style.setProperty('--bg-c1',th.c1);
   document.documentElement.style.setProperty('--bg-c2',th.c2);
   document.documentElement.style.setProperty('--bg-c3',th.c3);
-  document.getElementById('rg1').setAttribute('stop-color',th.r1);
-  document.getElementById('rg2').setAttribute('stop-color',th.r2);
-  document.getElementById('rg3').setAttribute('stop-color',th.r3);
+  const g1=document.getElementById('rg1');if(g1)g1.setAttribute('stop-color',th.r1);
+  const g2=document.getElementById('rg2');if(g2)g2.setAttribute('stop-color',th.r2);
+  const g3=document.getElementById('rg3');if(g3)g3.setAttribute('stop-color',th.r3);
 }
 function applyPhoto(){
   document.getElementById('photoLayer').style.backgroundImage=userPhoto?`url(${userPhoto})`:'none';
@@ -1009,12 +1043,13 @@ function applyPhoto(){
 }
 function renderClock(){
   const now=new Date();
-  document.getElementById('time').textContent=`${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  const timeEl=document.getElementById('time');if(!timeEl)return;
+  timeEl.textContent=`${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
   document.getElementById('date').textContent=now.toLocaleDateString(lang==='en'?'en-US':(lang==='ru'?'ru-RU':'uk-UA'),{weekday:'short',day:'numeric',month:'long'});
 }
 function setRing(frac,isBreak){
   const c=653.45;
-  const ring=document.getElementById('ring');
+  const ring=document.getElementById('ring');if(!ring)return;
   ring.style.strokeDashoffset=c*(1-frac);
   ring.classList.toggle('break',!!isBreak);
 }
@@ -1048,7 +1083,8 @@ function computeCurrentStatus(){
   return{type:'done',total:today.length};
 }
 function updateTimer(){
-  const statusEl=document.getElementById('status');
+  if(IS_WIDGET){renderWidgetPreview();return}
+  const statusEl=document.getElementById('status');if(!statusEl)return;
   const countEl=document.getElementById('count');
   const subjEl=document.getElementById('subject');
   if(demo){
@@ -1104,7 +1140,7 @@ function updateTimer(){
   renderDayProgress();
 }
 function renderNext(next){
-  const box=document.getElementById('nextContent');
+  const box=document.getElementById('nextContent');if(!box)return;
   if(!next){
     const today=dayLessons(currentDay);
     const hasAny=Object.values(schedule).some(a=>Array.isArray(a)&&a.length);
@@ -1120,9 +1156,9 @@ function renderNext(next){
   </div>`;
 }
 function renderDayProgress(){
-  const today=dayLessons(currentDay);
-  const txt=document.getElementById('dayProgressText');
+  const txt=document.getElementById('dayProgressText');if(!txt)return;
   const fill=document.getElementById('dayProgressFill');
+  const today=dayLessons(currentDay);
   if(!today.length){txt.innerHTML=t('progress_none');fill.style.width='0%';return}
   const now=new Date();
   const nowMin=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
@@ -1147,7 +1183,7 @@ function renderDayProgress(){
   fill.style.width=Math.max(0,Math.min(100,pct))+'%';
 }
 function renderDays(){
-  const el=document.getElementById('days');
+  const el=document.getElementById('days');if(!el)return;
   el.innerHTML='';
   const days=t('days');
   days.forEach((d,i)=>{
@@ -1160,7 +1196,8 @@ function renderDays(){
   });
 }
 function renderAutoBlock(){
-  document.getElementById('firstStart').value=firstStart;
+  const fs=document.getElementById('firstStart');if(!fs)return;
+  fs.value=firstStart;
   const list=dayLessons(currentDay);
   document.getElementById('cntVal').textContent=list.length;
   let endText='--:--';
@@ -1168,7 +1205,7 @@ function renderAutoBlock(){
   document.getElementById('autoEnd').innerHTML=tpl('auto_end_tpl',{t:endText});
 }
 function renderLessons(){
-  const el=document.getElementById('lessons');
+  const el=document.getElementById('lessons');if(!el)return;
   const list=dayLessons(currentDay);
   if(!list.length){
     el.innerHTML=`<div class="glass lesson-card"><div class="empty">${t('lesson_empty')}</div></div>`;
@@ -1199,7 +1236,7 @@ function renderLessons(){
     c.querySelector('.del').onclick=()=>{
       schedule[currentDay]=dayList(currentDay).filter(x=>x.id!==l.id);
       renumberDay(currentDay);
-      save();renderDays();renderAllSchedule();updateTimer();
+      save();renderDays();renderAllSchedule();updateTimer();renderWidgetPreview();
     };
     el.appendChild(c);
   });
@@ -1235,7 +1272,7 @@ function addLessonAuto(){
     name:t('lesson_name_default')+(list.length+1),
     start,end,duration:dur,breakAfter:br,room:'',order:list.length
   });
-  save();renderDays();renderAllSchedule();updateTimer();
+  save();renderDays();renderAllSchedule();updateTimer();renderWidgetPreview();
 }
 function removeLastLesson(){
   const list=dayLessons(currentDay);
@@ -1243,11 +1280,11 @@ function removeLastLesson(){
   const last=list[list.length-1];
   schedule[currentDay]=dayList(currentDay).filter(x=>x.id!==last.id);
   renumberDay(currentDay);
-  save();renderDays();renderAllSchedule();updateTimer();
+  save();renderDays();renderAllSchedule();updateTimer();renderWidgetPreview();
 }
 let modalMode='new',editingId=null;
 function renderChips(){
-  const sc=document.getElementById('subjectChips');
+  const sc=document.getElementById('subjectChips');if(!sc)return;
   sc.innerHTML='';
   t('subjects').forEach(s=>{
     const c=document.createElement('button');
@@ -1258,7 +1295,8 @@ function renderChips(){
   });
 }
 function renderDurChips(sel){
-  const el=document.getElementById('durChips');el.innerHTML='';
+  const el=document.getElementById('durChips');if(!el)return;
+  el.innerHTML='';
   [45,40,35].forEach(d=>{
     const c=document.createElement('button');
     c.type='button';c.className='chip'+(sel===d?' sel':'');
@@ -1269,7 +1307,8 @@ function renderDurChips(sel){
   el.dataset.val=sel;
 }
 function renderBreakChips(sel){
-  const el=document.getElementById('breakChips');el.innerHTML='';
+  const el=document.getElementById('breakChips');if(!el)return;
+  el.innerHTML='';
   [5,10,15,20].forEach(d=>{
     const c=document.createElement('button');
     c.type='button';c.className='chip'+(sel===d?' sel':'');
@@ -1291,7 +1330,8 @@ function openEditModal(id){
 }
 function closeModal(){document.getElementById('modal').classList.remove('show')}
 function renderThemes(){
-  const grid=document.getElementById('themeGrid');grid.innerHTML='';
+  const grid=document.getElementById('themeGrid');if(!grid)return;
+  grid.innerHTML='';
   const items=[
     ['cosmos',t('theme_cosmos'),'linear-gradient(135deg,#38bdf8,#3b82f6,#c084fc)'],
     ['emerald',t('theme_emerald'),'linear-gradient(135deg,#34d399,#10b981,#06b6d4)'],
@@ -1308,19 +1348,20 @@ function renderThemes(){
   });
 }
 function renderReactionStats(){
-  document.getElementById('reactionBest').textContent=reactionBest?reactionBest+' ms':'—';
+  const b=document.getElementById('reactionBest');if(!b)return;
+  b.textContent=reactionBest?reactionBest+' ms':'—';
   document.getElementById('reactionLast').textContent=reactionLast!=null?reactionLast+' ms':'—';
 }
 let reactionState='idle',reactionStart=0,reactionTimeout=null;
 function setReactionArea(state){
-  const a=document.getElementById('reactionArea');
+  const a=document.getElementById('reactionArea');if(!a)return;
   a.className='reaction-area';reactionState=state;
   if(state==='idle'){a.textContent=t('reaction_wait');a.classList.add('blue')}
   else if(state==='wait'){a.textContent=t('reaction_go');a.classList.add('red')}
   else if(state==='go'){a.textContent=t('reaction_click');a.classList.add('green')}
 }
 function setupReaction(){
-  const a=document.getElementById('reactionArea');
+  const a=document.getElementById('reactionArea');if(!a)return;
   a.onclick=()=>{
     if(reactionState==='idle'){
       setReactionArea('wait');
@@ -1349,7 +1390,8 @@ function checkTttWin(b,p){
   return null;
 }
 function tttRender(winLine){
-  const b=document.getElementById('tttBoard');b.innerHTML='';
+  const b=document.getElementById('tttBoard');if(!b)return;
+  b.innerHTML='';
   tttBoard.forEach((v,i)=>{
     const c=document.createElement('div');
     c.className='ttt-cell'+(v?v.toLowerCase():'')+(winLine&&winLine.includes(i)?' win':'');
@@ -1359,11 +1401,12 @@ function tttRender(winLine){
   });
 }
 function tttUpdateStats(){
-  document.getElementById('tttWins').textContent=tttWins;
+  const w=document.getElementById('tttWins');if(!w)return;
+  w.textContent=tttWins;
   document.getElementById('tttLosses').textContent=tttLosses;
   document.getElementById('tttDraws').textContent=tttDraws;
 }
-function tttStatus(txt){document.getElementById('tttStatus').textContent=txt}
+function tttStatus(txt){const s=document.getElementById('tttStatus');if(s)s.textContent=txt}
 function tttReset(){
   tttBoard=Array(9).fill(null);tttOver=false;
   tttRender();tttStatus(t('ttt_your'));
@@ -1400,8 +1443,7 @@ function tttClick(i){
   },350);
 }
 function renderWidgetPreview(){
-  const el=document.getElementById('wPreview');
-  if(!el)return;
+  const el=document.getElementById('wPreview');if(!el)return;
   const st=computeCurrentStatus();
   let statusText,subjectText,timeText,progressPct,nextText,nextTimeText;
   if(st.type==='empty'){
@@ -1414,13 +1456,13 @@ function renderWidgetPreview(){
   }else if(st.type==='active'){
     statusText=t('w_loading');
     subjectText=st.lesson.name;
-    timeText=st.remainMin+' '+ (lang==='en'?'min':(lang==='ru'?'мин':'хв'));
+    timeText=st.remainMin+' '+(lang==='en'?'min':(lang==='ru'?'мин':'хв'));
     progressPct=Math.round(st.frac*100);
     if(st.next){nextText=st.next.name;nextTimeText=st.next.start}
   }else if(st.type==='break'){
     statusText=t('w_break');
     subjectText=t('w_next')+': '+st.next.name;
-    timeText=st.remainMin+' '+ (lang==='en'?'min':(lang==='ru'?'мин':'хв'));
+    timeText=st.remainMin+' '+(lang==='en'?'min':(lang==='ru'?'мин':'хв'));
     progressPct=Math.round(st.frac*100);
     nextText=st.next.name;nextTimeText=st.next.start;
   }else{
@@ -1429,221 +1471,4 @@ function renderWidgetPreview(){
     timeText='00:00';
     progressPct=100;
   }
-  const opacity=wSettings.opacity/100;
-  el.className='w-preview size-'+wSettings.size+' style-'+wSettings.style;
-  el.style.setProperty('--w-accent',wSettings.color);
-  el.style.opacity=String(opacity);
-  const isCompact=wSettings.size==='compact';
-  if(isCompact){
-    el.innerHTML=`
-      <div class="w-head">
-        <div class="w-badge">${escapeHtml(statusText)}</div>
-      </div>
-      <div class="w-subject">${escapeHtml(subjectText)}</div>
-      <div class="w-time">${escapeHtml(timeText)}</div>
-      <div class="w-progress-bg"><div class="w-progress-fill" style="width:${progressPct}%"></div></div>
-    `;
-  }else{
-    el.innerHTML=`
-      <div class="w-head">
-        <div class="w-badge">${escapeHtml(statusText)}</div>
-        <div class="w-status">${escapeHtml(subjectText.length>22?subjectText.slice(0,22)+'…':subjectText)}</div>
-      </div>
-      <div class="w-subject">${escapeHtml(subjectText)}</div>
-      <div class="w-time">${escapeHtml(timeText)}</div>
-      <div class="w-progress-bg"><div class="w-progress-fill" style="width:${progressPct}%"></div></div>
-      ${nextText?`<div class="w-next-row"><span>${t('w_next')}: <b>${escapeHtml(nextText)}</b></span><span>${escapeHtml(nextTimeText)}</span></div>`:''}
-    `;
-  }
-  document.querySelectorAll('#wSizeRow .w-size-btn').forEach(b=>{
-    b.classList.toggle('sel',b.dataset.size===wSettings.size);
-  });
-  document.querySelectorAll('#wStyleRow .w-style-btn').forEach(b=>{
-    b.classList.toggle('sel',b.dataset.style===wSettings.style);
-  });
-  document.querySelectorAll('#wColorRow .w-color-btn').forEach(b=>{
-    b.classList.toggle('sel',b.dataset.color===wSettings.color);
-  });
-  document.getElementById('wOpacityRange').value=wSettings.opacity;
-  document.getElementById('wOpacityVal').textContent=wSettings.opacity+'%';
-}
-function renderAllTexts(){
-  document.querySelectorAll('[data-t]').forEach(el=>{el.textContent=t(el.dataset.t)});
-  document.getElementById('langBtn').textContent=lang.toUpperCase();
-  document.getElementById('demoLabel').textContent=t('demo_label');
-  document.getElementById('nextLabel').textContent=t('next_label');
-  document.getElementById('firstStartLabel').textContent=t('first_start_label');
-  document.getElementById('countLabel').textContent=t('count_label');
-  document.getElementById('copyBtn').textContent=t('copy_btn');
-  document.getElementById('clearBtn').textContent=t('clear_btn');
-  document.getElementById('themesTitle').textContent=t('themes_title');
-  document.getElementById('photoTitle').textContent=t('photo_title');
-  document.getElementById('photoLabel').textContent=t('photo_label');
-  document.getElementById('photoClear').textContent=t('photo_clear');
-  document.getElementById('darkenLabel').textContent=t('darken_label');
-  document.getElementById('reactionTitle').textContent=t('reaction_title');
-  document.getElementById('reactionBestLabel').innerHTML=t('reaction_best')+' <b id="reactionBest">'+(reactionBest?reactionBest+' ms':'—')+'</b>';
-  document.getElementById('reactionLastLabel').innerHTML=t('reaction_last')+' <b id="reactionLast">'+(reactionLast!=null?reactionLast+' ms':'—')+'</b>';
-  document.getElementById('tttTitle').textContent=t('ttt_title');
-  document.getElementById('tttWinsLabel').innerHTML=t('ttt_wins')+' <b id="tttWins">'+tttWins+'</b>';
-  document.getElementById('tttLossesLabel').innerHTML=t('ttt_losses')+' <b id="tttLosses">'+tttLosses+'</b>';
-  document.getElementById('tttDrawsLabel').innerHTML=t('ttt_draws')+' <b id="tttDraws">'+tttDraws+'</b>';
-  document.getElementById('tttReset').textContent=t('ttt_reset');
-  document.getElementById('fNameLabel').textContent=t('f_name');
-  document.getElementById('fName').placeholder=t('f_name_ph');
-  document.getElementById('fStartLabel').textContent=t('f_start');
-  document.getElementById('fEndLabel').textContent=t('f_end');
-  document.getElementById('fRoomLabel').textContent=t('f_room');
-  document.getElementById('fRoom').placeholder=t('f_room_ph');
-  document.getElementById('fDurLabel').textContent=t('f_dur');
-  document.getElementById('fBreakLabel').textContent=t('f_break');
-  document.getElementById('cancelBtn').textContent=t('cancel');
-  document.getElementById('saveBtn').textContent=t('save');
-  document.getElementById('liveLabel').textContent=t('live_label');
-  document.getElementById('wSizeLabel').textContent=t('w_size_label');
-  document.getElementById('wSizeMediumLabel').textContent=t('w_size_medium');
-  document.getElementById('wSizeCompactLabel').textContent=t('w_size_compact');
-  document.getElementById('wStyleLabel').textContent=t('w_style_label');
-  document.getElementById('wStyleClassicLabel').textContent=t('w_style_classic');
-  document.getElementById('wStyleGlassLabel').textContent=t('w_style_glass');
-  document.getElementById('wStyleNeonLabel').textContent=t('w_style_neon');
-  document.getElementById('wStyleLightLabel').textContent=t('w_style_light');
-  document.getElementById('wColorLabel').textContent=t('w_color_label');
-  document.getElementById('wOpacityLabel').textContent=t('w_opacity_label');
-  document.getElementById('addWidgetBtn').textContent=t('w_add_btn');
-  document.getElementById('sheetTitle').textContent=t('sheet_title');
-  document.getElementById('sheetIosTitle').textContent=t('sheet_ios_title');
-  document.getElementById('sheetIosSteps').innerHTML=t('sheet_ios_steps');
-  document.getElementById('sheetAndroidTitle').textContent=t('sheet_android_title');
-  document.getElementById('sheetAndroidSteps').innerHTML=t('sheet_android_steps');
-  document.getElementById('sheetCloseBtn').textContent=t('sheet_close');
-  renderReactionStats();tttUpdateStats();
-  renderDays();renderAllSchedule();renderThemes();
-  renderClock();updateTimer();renderWidgetPreview();
-  if(tttOver===false&&tttBoard.every(c=>!c)){tttStatus(t('ttt_your'))}
-}
-document.getElementById('langBtn').onclick=()=>{
-  const order=['uk','ru','en'];
-  lang=order[(order.indexOf(lang)+1)%order.length];
-  saveLang();renderAllTexts();
-};
-document.getElementById('cntPlus').onclick=addLessonAuto;
-document.getElementById('cntMinus').onclick=removeLastLesson;
-document.getElementById('firstStart').onchange=e=>{
-  firstStart=e.target.value||'08:30';
-  schedule._firstStart=firstStart;
-  save();recalcTimeline();renderDays();renderAllSchedule();updateTimer();renderWidgetPreview();
-};
-document.getElementById('cancelBtn').onclick=closeModal;
-document.getElementById('saveBtn').onclick=()=>{
-  const name=document.getElementById('fName').value.trim();
-  if(!name){alert(t('alert_name'));return}
-  if(modalMode==='new'){
-    const start=document.getElementById('fStart').value;
-    const end=document.getElementById('fEnd').value;
-    const room=document.getElementById('fRoom').value.trim();
-    if(!start||!end){alert(t('alert_time'));return}
-    let dur=toMin(end)-toMin(start);
-    if(dur<0)dur+=1440;
-    if(dur<=0){alert(t('alert_time'));return}
-    const list=dayLessons(currentDay);
-    if(!schedule[currentDay])schedule[currentDay]=[];
-    schedule[currentDay].push({
-      id:Date.now()+Math.random(),name,start,end,duration:dur,breakAfter:10,room,
-      order:list.length
-    });
-    save();closeModal();
-    renderDays();renderAllSchedule();updateTimer();renderWidgetPreview();
-  }else{
-    const list=dayLessons(currentDay);
-    const idx=list.findIndex(x=>x.id===editingId);if(idx<0)return;
-    const dur=parseInt(document.getElementById('durChips').dataset.val)||45;
-    const br=parseInt(document.getElementById('breakChips').dataset.val)||10;
-    list[idx]={...list[idx],name,duration:dur,breakAfter:br};
-    schedule[currentDay]=list;save();closeModal();
-    recalcTimeline();
-    renderDays();renderAllSchedule();updateTimer();renderWidgetPreview();
-  }
-};
-document.getElementById('copyBtn').onclick=()=>{
-  const src=dayLessons(currentDay);
-  if(!src.length){alert(t('alert_no_lessons'));return}
-  for(let i=0;i<5;i++){
-    if(i===currentDay)continue;
-    schedule[i]=src.map((l,j)=>({...l,id:Date.now()+Math.random()+i*100+j,order:j}));
-  }
-  save();renderDays();renderAllSchedule();updateTimer();renderWidgetPreview();
-};
-document.getElementById('clearBtn').onclick=()=>{
-  if(!dayList(currentDay).length)return;
-  if(!confirm(t('confirm_clear')))return;
-  schedule[currentDay]=[];
-  save();renderDays();renderAllSchedule();updateTimer();renderWidgetPreview();
-};
-document.getElementById('demoSwitch').onclick=function(){
-  this.classList.toggle('on');
-  demo=this.classList.contains('on');
-  if(demo){demoStart=Date.now();demoDuration=120;setRing(1,false)}
-  else{updateTimer()}
-};
-document.getElementById('photoInput').onchange=e=>{
-  const f=e.target.files[0];if(!f)return;
-  const r=new FileReader();
-  r.onload=()=>{userPhoto=r.result;savePhoto();applyPhoto()};
-  r.readAsDataURL(f);
-};
-document.getElementById('photoClear').onclick=()=>{
-  userPhoto=null;savePhoto();applyPhoto();
-  document.getElementById('photoInput').value='';
-};
-document.getElementById('darkenRange').value=darken;
-document.getElementById('darkenRange').oninput=e=>{
-  darken=parseInt(e.target.value)||0;
-  saveDarken();applyPhoto();
-};
-document.getElementById('tttReset').onclick=tttReset;
-document.querySelectorAll('#wSizeRow .w-size-btn').forEach(b=>{
-  b.onclick=()=>{wSettings.size=b.dataset.size;saveWidgetSettings();renderWidgetPreview()};
-});
-document.querySelectorAll('#wStyleRow .w-style-btn').forEach(b=>{
-  b.onclick=()=>{wSettings.style=b.dataset.style;saveWidgetSettings();renderWidgetPreview()};
-});
-document.querySelectorAll('#wColorRow .w-color-btn').forEach(b=>{
-  b.onclick=()=>{wSettings.color=b.dataset.color;saveWidgetSettings();renderWidgetPreview()};
-});
-document.getElementById('wOpacityRange').oninput=e=>{
-  wSettings.opacity=parseInt(e.target.value)||100;
-  saveWidgetSettings();renderWidgetPreview();
-};
-document.getElementById('addWidgetBtn').onclick=()=>{
-  document.getElementById('sheetOverlay').classList.add('show');
-};
-document.getElementById('sheetCloseBtn').onclick=()=>{
-  document.getElementById('sheetOverlay').classList.remove('show');
-};
-document.getElementById('sheetOverlay').onclick=e=>{
-  if(e.target===document.getElementById('sheetOverlay')){
-    document.getElementById('sheetOverlay').classList.remove('show');
-  }
-};
-document.querySelectorAll('.nav-btn').forEach(btn=>{
-  btn.onclick=()=>{
-    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
-    btn.classList.add('active');
-    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
-    document.getElementById('view-'+btn.dataset.view).classList.add('active');
-    if(btn.dataset.view==='widgets')renderWidgetPreview();
-  };
-});
-applyTheme();applyPhoto();
-renderAllTexts();
-setupReaction();
-tttReset();
-setInterval(()=>{
-  renderClock();
-  updateTimer();
-  if(document.getElementById('view-widgets').classList.contains('active'))renderWidgetPreview();
-},250);
-</script>
-</body>
-</html>
+  const opacity=wSettings.opacity/
