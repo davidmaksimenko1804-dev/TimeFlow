@@ -1,1 +1,150 @@
 
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>TimeFlow</title>
+<style>
+:root{--bg:#060913;--card:rgba(255,255,255,0.05);--border:rgba(255,255,255,0.1);--accent:#3b82f6;--glow:rgba(59,130,246,0.35);--text:#f8fafc;--muted:#94a3b8}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",sans-serif}
+body{background:radial-gradient(circle at 50% 0%,var(--glow),transparent 60%),var(--bg);color:var(--text);min-height:100vh;padding:20px 16px 96px;overflow-x:hidden;transition:background .4s}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.logo{font-size:24px;font-weight:800;letter-spacing:-.5px;background:linear-gradient(135deg,#fff,var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.date{font-size:13px;color:var(--muted);margin-top:2px}
+.clock{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;background:var(--card);border:1px solid var(--border);padding:8px 14px;border-radius:16px;backdrop-filter:blur(16px)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:28px;padding:22px;backdrop-filter:blur(20px);box-shadow:0 20px 40px -15px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.15);margin-bottom:16px}
+.ring-wrap{position:relative;width:230px;height:230px;margin:10px auto 18px;display:flex;align-items:center;justify-content:center}
+svg.ring{transform:rotate(-90deg);width:230px;height:230px}
+.ring-bg{fill:none;stroke:rgba(255,255,255,.08);stroke-width:12}
+.ring-fg{fill:none;stroke:var(--accent);stroke-width:12;stroke-linecap:round;stroke-dasharray:628;stroke-dashoffset:0;transition:stroke-dashoffset .5s linear,stroke .4s;filter:drop-shadow(0 0 10px var(--glow))}
+.ring-center{position:absolute;text-align:center;width:180px}
+.badge{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;padding:4px 10px;border-radius:20px;background:rgba(255,255,255,.1);color:var(--accent);margin-bottom:8px}
+.timer{font-size:38px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.subj{font-size:15px;font-weight:600;color:var(--text);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.demo-row{display:flex;justify-content:space-between;align-items:center;padding-top:14px;border-top:1px solid var(--border);font-size:14px;color:var(--muted)}
+.switch{position:relative;width:48px;height:28px}
+.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;background:rgba(255,255,255,.15);border-radius:28px;cursor:pointer;transition:.3s}
+.slider:before{content:"";position:absolute;height:22px;width:22px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.3s}
+input:checked+.slider{background:var(--accent)}
+input:checked+.slider:before{transform:translateX(20px)}
+.next-label{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:6px}
+.next-title{font-size:18px;font-weight:700}
+.next-meta{font-size:13px;color:var(--accent);margin-top:4px;font-weight:600}
+.tab{display:none;animation:fade .25s ease}
+.tab.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;margin-bottom:12px}
+.day-btn{flex:1;min-width:42px;padding:10px 0;border-radius:14px;border:1px solid var(--border);background:var(--card);color:var(--muted);font-weight:700;font-size:13px;cursor:pointer}
+.day-btn.active{background:var(--accent);color:#fff;border-color:transparent;box-shadow:0 6px 16px var(--glow)}
+.btn{width:100%;padding:14px;border-radius:16px;border:none;background:var(--accent);color:#fff;font-weight:700;font-size:15px;cursor:pointer;margin-bottom:10px}
+.btn-sec{background:var(--card);border:1px solid var(--border);color:var(--text)}
+.lesson{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:18px;padding:14px 16px;margin-bottom:10px}
+.l-time{font-size:13px;font-weight:700;color:var(--accent)}
+.l-name{font-size:16px;font-weight:700;margin:2px 0}
+.l-room{font-size:12px;color:var(--muted)}
+.del-btn{background:rgba(239,68,68,.15);color:#f87171;border:none;width:32px;height:32px;border-radius:10px;font-weight:700;cursor:pointer}
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.t-card{padding:18px;border-radius:20px;border:1px solid var(--border);background:var(--card);cursor:pointer;text-align:left}
+.t-dot{width:28px;height:28px;border-radius:50%;margin-bottom:10px}
+.nav{position:fixed;bottom:14px;left:14px;right:14px;background:rgba(15,23,42,.82);backdrop-filter:blur(24px);border:1px solid var(--border);border-radius:24px;display:flex;justify-content:space-around;padding:10px 6px;z-index:50}
+.nav-btn{background:none;border:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:600;cursor:pointer;padding:4px 12px}
+.nav-btn.active{color:var(--accent)}
+.nav-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:20px;z-index:100}
+.modal.open{display:flex}
+.modal-box{background:#0f172a;border:1px solid var(--border);border-radius:24px;padding:20px;width:100%;max-width:360px}
+.inp{width:100%;padding:12px;border-radius:12px;border:1px solid var(--border);background:rgba(255,255,255,.06);color:#fff;margin-bottom:10px;font-size:15px}
+.game-box{text-align:center;padding:30px 16px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid var(--border);cursor:pointer;user-select:none}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="logo">TimeFlow</div>
+    <div class="date" id="dateStr">Завантаження...</div>
+  </div>
+  <div class="clock" id="clock">00:00:00</div>
+</div>
+
+<div id="tab-home" class="tab active">
+  <div class="card">
+    <div class="ring-wrap">
+      <svg class="ring" viewBox="0 0 220 220">
+        <circle class="ring-bg" cx="110" cy="110" r="100"></circle>
+        <circle class="ring-fg" id="ringFg" cx="110" cy="110" r="100"></circle>
+      </svg>
+      <div class="ring-center">
+        <div class="badge" id="statusBadge">Вільний час</div>
+        <div class="timer" id="timerText">--:--</div>
+        <div class="subj" id="currSubj">Немає активного уроку</div>
+      </div>
+    </div>
+    <div class="demo-row">
+      <span>Демо-режим таймера</span>
+      <label class="switch"><input type="checkbox" id="demoToggle"><span class="slider"></span></label>
+    </div>
+  </div>
+  <div class="card">
+    <div class="next-label">Далі за розкладом</div>
+    <div class="next-title" id="nextSubj">Уроки на сьогодні завершено</div>
+    <div class="next-meta" id="nextMeta">Відпочивай</div>
+  </div>
+</div>
+
+<div id="tab-sched" class="tab">
+  <div class="days" id="dayTabs"></div>
+  <button class="btn" onclick="openModal()">+ Додати урок</button>
+  <button class="btn btn-sec" onclick="fillSample()">Заповнити прикладом</button>
+  <div id="lessonList" style="margin-top:12px"></div>
+</div>
+
+<div id="tab-themes" class="tab">
+  <div class="card">
+    <div class="next-label" style="margin-bottom:14px">Дизайнерські теми</div>
+    <div class="themes">
+      <div class="t-card" onclick="setTheme('#060913','#3b82f6','rgba(59,130,246,0.35)')"><div class="t-dot" style="background:#3b82f6"></div><b>Глибокий космос</b></div>
+      <div class="t-card" onclick="setTheme('#04110b','#10b981','rgba(16,185,129,0.35)')"><div class="t-dot" style="background:#10b981"></div><b>Смарагдовий неон</b></div>
+      <div class="t-card" onclick="setTheme('#0d0617','#a855f7','rgba(168,85,247,0.35)')"><div class="t-dot" style="background:#a855f7"></div><b>Кібер-фіолет</b></div>
+      <div class="t-card" onclick="setTheme('#09090b','#e4e4e7','rgba(255,255,255,0.2)')"><div class="t-dot" style="background:#a1a1aa"></div><b>Опівнічний титан</b></div>
+    </div>
+  </div>
+</div>
+
+<div id="tab-games" class="tab">
+  <div class="card">
+    <div class="next-label" style="margin-bottom:10px">Тест реакції на перерву</div>
+    <div class="game-box" id="reactBox" onclick="handleReact()">
+      <h3 id="reactTitle">Натисни, щоб почати</h3>
+      <p id="reactSub" style="color:var(--muted);font-size:13px;margin-top:6px">Рекорд: -- мс</p>
+    </div>
+  </div>
+</div>
+
+<nav class="nav">
+  <button class="nav-btn active" onclick="switchTab('home',this)">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Головна
+  </button>
+  <button class="nav-btn" onclick="switchTab('sched',this)">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Розклад
+  </button>
+  <button class="nav-btn" onclick="switchTab('themes',this)">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>Теми
+  </button>
+  <button class="nav-btn" onclick="switchTab('games',this)">
+    <svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>Перерва
+  </button>
+</nav>
+
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <h3 style="margin-bottom:14px">Новий урок</h3>
+    <input class="inp" id="inName" placeholder="Назва предмету (напр. Алгебра)">
+    <div style="display:flex;gap:8px">
+      <input class="inp" id="inStart" type="time" value="08:30">
+      <input class="inp" id="inEnd" type="time" value="09:15">
+    </div>
+    <input class="inp" id="inRoom" placeholder="Кабінет (напр. 204)">
+    <button class="btn" onclick="addLesson()">Зберегти</button>
